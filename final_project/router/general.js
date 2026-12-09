@@ -1,4 +1,5 @@
 const express = require('express');
+const axios = require('axios');
 let books = require("./booksdb.js");
 let isValid = require("./auth_users.js").isValid;
 let users = require("./auth_users.js").users;
@@ -9,35 +10,104 @@ public_users.post("/register", (req,res) => {
   //Write your code here
   return res.status(300).json({message: "Yet to be implemented"});
 });
-
+// Internal endpoint used by Axios requests
+public_users.get('/_data/books', function (req, res) {
+    return res.status(200).json(books);
+});
 // Get the book list available in the shop
-public_users.get('/',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+public_users.get('/', async function (req, res) {
+    try {
+        const response = await axios.get('http://localhost:5000/_data/books');
+        return res.status(200).json(response.data);
+    } catch (error) {
+        return res.status(500).json({
+            message: "Error retrieving books"
+        });
+    }
 });
 
 // Get book details based on ISBN
-public_users.get('/isbn/:isbn',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
- });
+public_users.get('/isbn/:isbn', function (req, res) {
+    const isbn = req.params.isbn;
+
+    if (books[isbn]) {
+        return res.status(200).json(books[isbn]);
+    }
+
+    return res.status(404).json({
+        message: "Book not found"
+    });
+});
   
 // Get book details based on author
-public_users.get('/author/:author',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+public_users.get('/author/:author', function (req, res) {
+    const author = req.params.author;
+    const booksByAuthor = [];
+
+    const keys = Object.keys(books);
+
+    keys.forEach((isbn) => {
+        if (books[isbn].author.toLowerCase() === author.toLowerCase()) {
+            booksByAuthor.push({
+                isbn: isbn,
+                ...books[isbn]
+            });
+        }
+    });
+
+    if (booksByAuthor.length > 0) {
+        return res.status(200).json(booksByAuthor);
+    }
+
+    return res.status(404).json({
+        message: "No books found for this author"
+    });
 });
 
 // Get all books based on title
-public_users.get('/title/:title',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+public_users.get('/title/:title', function (req, res) {
+    const title = req.params.title;
+    const booksByTitle = [];
+
+    const keys = Object.keys(books);
+
+    keys.forEach((isbn) => {
+        if (books[isbn].title.toLowerCase() === title.toLowerCase()) {
+            booksByTitle.push({
+                isbn: isbn,
+                ...books[isbn]
+            });
+        }
+    });
+
+    if (booksByTitle.length > 0) {
+        return res.status(200).json(booksByTitle);
+    }
+
+    return res.status(404).json({
+        message: "No books found with this title"
+    });
 });
 
 //  Get book review
-public_users.get('/review/:isbn',function (req, res) {
-  //Write your code here
-  return res.status(300).json({message: "Yet to be implemented"});
+public_users.get('/review/:isbn', function (req, res) {
+    const isbn = req.params.isbn;
+
+    if (books[isbn]) {
+        const reviews = books[isbn].reviews;
+
+        if (Object.keys(reviews).length > 0) {
+            return res.status(200).json(reviews);
+        }
+
+        return res.status(200).json({
+            message: "No reviews found for this book."
+        });
+    }
+
+    return res.status(404).json({
+        message: "Book not found"
+    });
 });
 
 module.exports.general = public_users;
