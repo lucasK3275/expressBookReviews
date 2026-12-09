@@ -25,9 +25,8 @@ public_users.get('/', async function (req, res) {
         });
     }
 });
-
-// Get book details based on ISBN
-public_users.get('/isbn/:isbn', function (req, res) {
+// Internal endpoint for retrieving a book by ISBN
+public_users.get('/_data/isbn/:isbn', function (req, res) {
     const isbn = req.params.isbn;
 
     if (books[isbn]) {
@@ -37,6 +36,27 @@ public_users.get('/isbn/:isbn', function (req, res) {
     return res.status(404).json({
         message: "Book not found"
     });
+});
+// Get book details based on ISBN
+public_users.get('/isbn/:isbn', async function (req, res) {
+    const isbn = req.params.isbn;
+
+    try {
+        const response = await axios.get(
+            `http://localhost:5000/_data/isbn/${isbn}`
+        );
+        return res.status(200).json(response.data);
+    } catch (error) {
+        if (error.response && error.response.status === 404) {
+            return res.status(404).json({
+                message: "Book not found"
+            });
+        }
+
+        return res.status(500).json({
+            message: "Error retrieving book details"
+        });
+    }
 });
   
 // Get book details based on author
