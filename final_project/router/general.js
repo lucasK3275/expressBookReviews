@@ -58,16 +58,13 @@ public_users.get('/isbn/:isbn', async function (req, res) {
         });
     }
 });
-  
-// Get book details based on author
-public_users.get('/author/:author', function (req, res) {
-    const author = req.params.author;
+ // Internal endpoint for retrieving books by author
+public_users.get('/_data/author/:author', function (req, res) {
+    const author = req.params.author.toLowerCase();
     const booksByAuthor = [];
 
-    const keys = Object.keys(books);
-
-    keys.forEach((isbn) => {
-        if (books[isbn].author.toLowerCase() === author.toLowerCase()) {
+    Object.keys(books).forEach((isbn) => {
+        if (books[isbn].author.toLowerCase() === author) {
             booksByAuthor.push({
                 isbn: isbn,
                 ...books[isbn]
@@ -82,6 +79,27 @@ public_users.get('/author/:author', function (req, res) {
     return res.status(404).json({
         message: "No books found for this author"
     });
+}); 
+// Get book details based on author
+public_users.get('/author/:author', async function (req, res) {
+    const author = req.params.author;
+
+    try {
+        const response = await axios.get(
+            `http://localhost:5000/_data/author/${encodeURIComponent(author)}`
+        );
+        return res.status(200).json(response.data);
+    } catch (error) {
+        if (error.response && error.response.status === 404) {
+            return res.status(404).json({
+                message: "No books found for this author"
+            });
+        }
+
+        return res.status(500).json({
+            message: "Error retrieving books by author"
+        });
+    }
 });
 
 // Get all books based on title
