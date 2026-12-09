@@ -101,16 +101,13 @@ public_users.get('/author/:author', async function (req, res) {
         });
     }
 });
-
-// Get all books based on title
-public_users.get('/title/:title', function (req, res) {
-    const title = req.params.title;
+// Internal endpoint for retrieving books by title
+public_users.get('/_data/title/:title', function (req, res) {
+    const title = req.params.title.toLowerCase();
     const booksByTitle = [];
 
-    const keys = Object.keys(books);
-
-    keys.forEach((isbn) => {
-        if (books[isbn].title.toLowerCase() === title.toLowerCase()) {
+    Object.keys(books).forEach((isbn) => {
+        if (books[isbn].title.toLowerCase() === title) {
             booksByTitle.push({
                 isbn: isbn,
                 ...books[isbn]
@@ -125,6 +122,27 @@ public_users.get('/title/:title', function (req, res) {
     return res.status(404).json({
         message: "No books found with this title"
     });
+});
+// Get all books based on title
+public_users.get('/title/:title', async function (req, res) {
+    const title = req.params.title;
+
+    try {
+        const response = await axios.get(
+            `http://localhost:5000/_data/title/${encodeURIComponent(title)}`
+        );
+        return res.status(200).json(response.data);
+    } catch (error) {
+        if (error.response && error.response.status === 404) {
+            return res.status(404).json({
+                message: "No books found with this title"
+            });
+        }
+
+        return res.status(500).json({
+            message: "Error retrieving books by title"
+        });
+    }
 });
 
 //  Get book review
